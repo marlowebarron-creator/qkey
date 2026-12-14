@@ -253,7 +253,7 @@ export function KeyResult({
               {words.map((word, index) => (
                 <li key={`${word}-${index}`} className="flex items-baseline gap-2 bg-card px-3 py-2.5">
                   <span className="w-5 text-[12px] text-muted-foreground tabular-nums">{index + 1}</span>
-                  <span className="text-[15px] font-medium">{word}</span>
+                  <span className="text-[18px] font-semibold tracking-[-0.01em]">{word}</span>
                 </li>
               ))}
             </ol>

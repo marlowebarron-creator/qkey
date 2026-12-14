@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { LoadIntro } from "@/components/load-intro";
 import { QuantumField } from "@/components/quantum-field";
 import { SiteFooter } from "@/components/site-footer";
@@ -17,9 +17,9 @@ const mono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-const display = Instrument_Serif({
-  weight: "400",
+const display = Fraunces({
   subsets: ["latin"],
+  weight: "600",
   variable: "--font-instrument",
 });
 
