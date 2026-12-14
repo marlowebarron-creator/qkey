@@ -46,6 +46,8 @@ export function EstimateDialog({
     <dialog
       ref={ref}
       className="estimate-dialog"
+      role="dialog"
+      aria-modal="true"
       aria-labelledby="estimate-title"
       onClose={onClose}
     >

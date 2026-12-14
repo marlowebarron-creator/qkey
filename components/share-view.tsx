@@ -53,7 +53,11 @@ export function ShareView() {
       </div>
       <div className="mt-3 rounded-2xl border border-border px-4 py-4">
         <p className="text-[13px] text-muted-foreground">Fingerprint</p>
-        <p className="mt-2 font-mono text-[13px] leading-5 break-all">{bundle.fingerprint}</p>
+        <p className="mt-2 font-mono text-[13px] leading-5">
+          {bundle.fingerprint.slice(0, 32)}
+          <br />
+          {bundle.fingerprint.slice(32)}
+        </p>
       </div>
       <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
         This link does not contain a private key. Paying the Bitcoin address does not use the post-quantum signature.

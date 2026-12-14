@@ -235,7 +235,11 @@ export function KeyResult({
           <p className="text-[13px] font-medium text-muted-foreground">Fingerprint</p>
           <CopyControl value={keyFile.fingerprint} />
         </div>
-        <p className="mt-2 font-mono text-[13px] leading-5 break-all">{keyFile.fingerprint}</p>
+        <p className="mt-2 font-mono text-[13px] leading-5">
+          {keyFile.fingerprint.slice(0, 32)}
+          <br />
+          {keyFile.fingerprint.slice(32)}
+        </p>
       </div>
 
       <section className="mt-8">

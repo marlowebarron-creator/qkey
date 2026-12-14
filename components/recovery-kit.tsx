@@ -70,7 +70,11 @@ export function RecoveryKit() {
           {key.classical.algorithm} + {key.postQuantum.algorithm}
         </h2>
         <p className="mt-2 text-[14px] text-muted-foreground">{formatWhen(key.createdAt)} · {key.spec}</p>
-        <p className="mt-4 font-mono text-[13px] leading-5 break-all">{key.fingerprint}</p>
+        <p className="mt-4 font-mono text-[13px] leading-5">
+          {key.fingerprint.slice(0, 32)}
+          <br />
+          {key.fingerprint.slice(32)}
+        </p>
         {key.classical.address ? <p className="mt-3 font-mono text-[14px] break-all">{key.classical.address}</p> : null}
         <ol className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border sm:grid-cols-3">
           {words.map((word, index) => (

@@ -246,7 +246,13 @@ export function VerifyTool() {
           {result.algorithms ? <p className="mt-3 text-[14px]">{result.algorithms}</p> : null}
           {result.createdAt ? <p className="text-[13px]">{formatWhen(result.createdAt)}</p> : null}
           {result.address ? <p className="mt-3 font-mono text-[13px] leading-5 break-all text-foreground">{result.address}</p> : null}
-          {result.fingerprint ? <p className="mt-2 font-mono text-[12px] leading-5 break-all text-foreground">{result.fingerprint}</p> : null}
+          {result.fingerprint ? (
+            <p className="mt-2 font-mono text-[12px] leading-5 text-foreground">
+              {result.fingerprint.slice(0, 32)}
+              <br />
+              {result.fingerprint.slice(32)}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

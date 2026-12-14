@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { p2wpkhAddress, toWif, wifToSecret } from "@/lib/address";
 import { buildChecklist } from "@/lib/checklist";
 import { buildEstimate, classicalSearchLabel, passphraseBits } from "@/lib/estimate";
+import { formatWhen } from "@/lib/format";
 import { createHybridKey, restoreFromMnemonic } from "@/lib/hybrid";
 import { toPublicBundle, toShareToken, bundleFromToken } from "@/lib/public";
 import { openSealedFile, sealKeyFile } from "@/lib/seal";
@@ -76,6 +77,14 @@ describe("public links", () => {
     expect(encoded).not.toContain(key.mnemonic);
     expect(encoded).not.toContain(key.classical.privateKeyHex);
     expect(bundleFromToken(toShareToken(bundle)).fingerprint).toBe(key.fingerprint);
+  });
+});
+
+describe("timestamps", () => {
+  it("formats a creation time without throwing", () => {
+    expect(() => formatWhen("2026-01-01T00:00:00.000Z")).not.toThrow();
+    expect(formatWhen("2026-01-01T00:00:00.000Z").length).toBeGreaterThan(8);
+    expect(formatWhen("not-a-date")).toBe("not-a-date");
   });
 });
 
