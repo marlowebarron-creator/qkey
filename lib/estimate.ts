@@ -110,7 +110,9 @@ function classicalBlock(classical: ClassicalAlgorithm): EstimateBlock {
     statusLabel: statusLabel("not-today"),
     years: yearsFromLog2Ops(128),
     yearsNote:
-      "Years on today’s computers, at a generous trillion tries a second. A future quantum computer would not take years: about 10 minutes on one published design, or about 38 hours with stricter hardware. That machine is not public.",
+      classical === "secp256k1"
+        ? "Bitcoin’s secp256k1 key, on today’s computers, at a trillion tries a second. A future quantum computer would not take years: about 10 minutes, or about 38 hours on stricter hardware. That machine is not public."
+        : "This Ed25519 key, on today’s computers, at a trillion tries a second. A future quantum computer would not take years: about 10 minutes, or about 38 hours on stricter hardware. That machine is not public.",
     headline: yearsFromLog2Ops(128),
     detail: `Shor’s algorithm would forge a 256-bit elliptic-curve signature once a large fault-tolerant quantum computer exists. A 2023 estimate by Daniel Litinski puts that at about 10 minutes per key on one proposed design with about 6.9 million physical qubits, or about 38 hours if the machine is limited to ordinary 2D connections. No such machine is public. With today’s computers the cost is about 2^128 steps: ${yearsFromLog2Ops(128)}.${curveNote}`,
   };

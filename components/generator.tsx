@@ -51,6 +51,7 @@ function Choice({
   detail,
   recommended,
   bitcoin,
+  years,
   name,
   value,
   onChange,
@@ -61,6 +62,7 @@ function Choice({
   detail: string;
   recommended?: boolean;
   bitcoin?: boolean;
+  years: string;
   name: string;
   value: string;
   onChange: () => void;
@@ -89,6 +91,7 @@ function Choice({
           {recommended ? <span className={cn("font-mono text-[11px] tracking-[0.14em] uppercase", bitcoin ? "text-bitcoin" : "text-primary")}>Default</span> : null}
         </span>
         <span className="mt-1.5 block max-w-[36rem] text-[15px] leading-6 text-muted-foreground">{detail}</span>
+        <span className={cn("mt-2 block font-display text-[1.35rem] leading-none", selected ? "text-foreground" : "text-muted-foreground")}>{years}</span>
       </span>
     </label>
   );
@@ -232,7 +235,6 @@ export function Generator() {
               <p className="font-mono text-[11px] tracking-[0.16em] text-primary uppercase">{String(step + 1).padStart(2, "0")}</p>
               <h1 className="mt-2 font-display text-[2.9rem] leading-[1.02] sm:text-[3.4rem]">{current.title}</h1>
               <p className="mt-2 text-[16px] leading-7 text-muted-foreground">{current.lede}</p>
-              <YearFigures blocks={visibleYears} />
               {step === 0 ? (
                 <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
                   Bitcoin will not check the post-quantum signature.{" "}
@@ -258,6 +260,7 @@ export function Generator() {
                       detail={CLASSICAL[id].summary}
                       recommended={id === "secp256k1"}
                       bitcoin={id === "secp256k1"}
+                      years={buildEstimate({ classical: id, pqc, encryption }).blocks[0].years}
                       onChange={() => setClassical(id)}
                     />
                   ))}
@@ -277,6 +280,7 @@ export function Generator() {
                       title={id}
                       recommended={PQC[id].recommended}
                       detail={`Category ${PQC[id].category} · ${PQC_SIZES[id].publicKey.toLocaleString("en-US")} byte public key. ${PQC[id].detail}`}
+                      years={buildEstimate({ classical, pqc: id, encryption }).blocks[1].years}
                       onChange={() => setPqc(id)}
                     />
                   ))}
@@ -296,6 +300,7 @@ export function Generator() {
                       title={option.title}
                       detail={option.detail}
                       recommended={option.recommended}
+                      years={buildEstimate({ classical, pqc, encryption: option.id }).blocks[2].years}
                       onChange={() => setEncryption(option.id)}
                     />
                   ))}
@@ -331,6 +336,10 @@ export function Generator() {
                   </button>
                 </div>
               ) : null}
+
+              <div key={`${step}-${classical}-${pqc}-${encryption}`} className="year-pop">
+                <YearFigures blocks={visibleYears} />
+              </div>
 
               {error ? (
                 <p role="alert" className="mt-3 text-[14px] leading-6 text-destructive">
