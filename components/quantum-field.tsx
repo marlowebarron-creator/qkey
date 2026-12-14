@@ -1,74 +1,121 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { COLS, ROWS, createMaze, idx, isOpen, neighbors, type Cell, type MazeSim } from "@/lib/quantum-maze";
 
-const VERT = `
-attribute vec2 a;
-void main() { gl_Position = vec4(a, 0.0, 1.0); }
-`;
+const CELL = 36;
+const SEEN = "qkey.intro.v5";
 
-const FRAG = `
-precision highp float;
-uniform vec2 u_res;
-uniform float u_time;
-uniform vec2 u_mouse;
+type Path = {
+  cells: Cell[];
+  lane: number;
+  speed: number;
+  phase: number;
+  measured: boolean;
+  travel: number;
+};
 
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-void main() {
-  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-  vec2 m = (u_mouse - 0.5) * vec2(0.35, 0.22);
-  float t = u_time * 0.12;
-
-  vec2 q = uv + m;
-  q += 0.18 * vec2(
-    sin(q.y * 2.4 + t * 1.3),
-    cos(q.x * 2.1 - t)
-  );
-  q += 0.07 * vec2(
-    sin(q.y * 6.0 - t * 1.7),
-    cos(q.x * 5.2 + t * 0.8)
-  );
-
-  float wave = sin(q.x * 7.5 + t) * cos(q.y * 6.2 - t * 0.65);
-  float ring = sin(length(q * vec2(1.15, 0.92)) * 11.0 - t * 1.8);
-  float shear = sin((q.x * 1.4 + q.y) * 9.0 + wave * 1.6);
-  float field = wave * 0.46 + ring * 0.34 + shear * 0.2;
-
-  float hair = smoothstep(0.035, 0.0, abs(sin(field * 14.0)));
-  float glow = smoothstep(0.55, 0.0, abs(field));
-
-  float ember = smoothstep(0.045, 0.0, abs(sin(field * 6.5 + 2.1)));
-  vec3 ink = vec3(0.027, 0.04, 0.063);
-  vec3 ice = vec3(0.73, 0.84, 1.0);
-  vec3 btc = vec3(0.97, 0.576, 0.102);
-  vec3 col = ink + ice * hair * 0.34 + ice * glow * 0.06 + btc * ember * 0.28;
-
-  float well = smoothstep(0.05, 0.72, length(uv - vec2(-0.08, 0.02)));
-  col = mix(ink, col, mix(0.28, 1.0, well));
-
-  float vig = smoothstep(1.25, 0.25, length(uv));
-  col *= mix(0.55, 1.0, vig);
-
-  float grain = hash(gl_FragCoord.xy + fract(u_time) * 13.0);
-  col += (grain - 0.5) * 0.028;
-
-  gl_FragColor = vec4(col, 1.0);
-}
-`;
-
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
+function paintMaze(sim: MazeSim, world: HTMLCanvasElement, g: CanvasRenderingContext2D) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#070b12";
+  g.fillRect(0, 0, world.width, world.height);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!isOpen(sim, x, y)) continue;
+      const x0 = (x + 0.5) * CELL;
+      const y0 = (y + 0.5) * CELL;
+      if (isOpen(sim, x + 1, y)) {
+        g.moveTo(x0, y0);
+        g.lineTo(x0 + CELL, y0);
+      }
+      if (isOpen(sim, x, y + 1)) {
+        g.moveTo(x0, y0);
+        g.lineTo(x0, y0 + CELL);
+      }
+    }
   }
-  return shader;
+  g.strokeStyle = "#152033";
+  g.lineWidth = CELL * 0.82;
+  g.stroke();
+  g.strokeStyle = "#24344a";
+  g.lineWidth = CELL * 0.07;
+  g.stroke();
+}
+
+function buildPaths(sim: MazeSim): Path[] {
+  const parent = new Int32Array(COLS * ROWS).fill(-1);
+  const start = idx(1, 1);
+  parent[start] = start;
+  const queue: Cell[] = [{ x: 1, y: 1 }];
+  const leaves: Cell[] = [];
+  for (let head = 0; head < queue.length; head++) {
+    const cell = queue[head];
+    let children = 0;
+    for (const next of neighbors(sim, cell.x, cell.y)) {
+      const id = idx(next.x, next.y);
+      if (parent[id] !== -1) continue;
+      parent[id] = idx(cell.x, cell.y);
+      queue.push(next);
+      children++;
+    }
+    if (children === 0 && !(cell.x === 1 && cell.y === 1)) leaves.push(cell);
+  }
+
+  const ranked = leaves
+    .map((leaf) => {
+      const cells: Cell[] = [];
+      let cursor = idx(leaf.x, leaf.y);
+      while (true) {
+        cells.push({ x: cursor % COLS, y: (cursor / COLS) | 0 });
+        if (cursor === start) break;
+        cursor = parent[cursor];
+      }
+      cells.reverse();
+      return cells;
+    })
+    .sort((a, b) => b.length - a.length);
+
+  const chosen: Cell[][] = [];
+  for (const cells of ranked) {
+    const end = cells[cells.length - 1];
+    const separated = chosen.every((path) => {
+      const other = path[path.length - 1];
+      return Math.abs(other.x - end.x) + Math.abs(other.y - end.y) > 6;
+    });
+    if (separated) chosen.push(cells);
+    if (chosen.length >= 11) break;
+  }
+  for (const cells of ranked) {
+    if (chosen.length >= 11) break;
+    if (!chosen.includes(cells)) chosen.push(cells);
+  }
+
+  return chosen.map((cells, index) => {
+    const span = Math.max(1, cells.length - 1);
+    return {
+      cells,
+      lane: 0,
+      speed: 1.85 + (index % 5) * 0.18,
+      phase: (index / Math.max(1, chosen.length)) * span,
+      measured: index === 0,
+      travel: (index / Math.max(1, chosen.length)) * span,
+    };
+  });
+}
+
+function assignLanes(paths: Path[]) {
+  const mid = (paths.length - 1) / 2;
+  for (let i = 0; i < paths.length; i++) paths[i].lane = (i - mid) * 0.064;
+}
+
+function bounce(travel: number, span: number) {
+  const loop = span * 2;
+  let p = travel % loop;
+  if (p < 0) p += loop;
+  return p > span ? loop - p : p;
 }
 
 export function QuantumField() {
@@ -77,73 +124,189 @@ export function QuantumField() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false });
-    if (!gl) return;
+    const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+    if (!ctx) return;
+
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const vert = compile(gl, gl.VERTEX_SHADER, VERT);
-    const frag = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-    if (!vert || !frag) return;
-    const program = gl.createProgram();
-    if (!program) return;
-    gl.attachShader(program, vert);
-    gl.attachShader(program, frag);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    gl.useProgram(program);
+    let cold = true;
+    try {
+      cold = sessionStorage.getItem(SEEN) !== "1";
+    } catch {
+      cold = true;
+    }
 
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const attrib = gl.getAttribLocation(program, "a");
-    gl.enableVertexAttribArray(attrib);
-    gl.vertexAttribPointer(attrib, 2, gl.FLOAT, false, 0, 0);
+    const sim = createMaze();
+    const world = document.createElement("canvas");
+    world.width = COLS * CELL;
+    world.height = ROWS * CELL;
+    const worldCtx = world.getContext("2d");
+    if (!worldCtx) return;
+    paintMaze(sim, world, worldCtx);
 
-    const uRes = gl.getUniformLocation(program, "u_res");
-    const uTime = gl.getUniformLocation(program, "u_time");
-    const uMouse = gl.getUniformLocation(program, "u_mouse");
-    const mouse = { x: 0.5, y: 0.5 };
-    let frame = 0;
+    const paths = buildPaths(sim);
+    assignLanes(paths);
+    let camY = ((paths[0]?.cells[0].y ?? 1) + 0.5) * CELL;
+    const camX = (COLS * CELL) / 2;
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     let stopped = false;
+    let frame = 0;
     const start = performance.now();
+    let last = start;
 
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = Math.floor(window.innerWidth * dpr);
-      const h = Math.floor(window.innerHeight * dpr);
-      canvas!.width = w;
-      canvas!.height = h;
-      gl!.viewport(0, 0, w, h);
+    function pointAt(path: Path, at: number) {
+      const cells = path.cells;
+      const span = Math.max(1, cells.length - 1);
+      const clamped = Math.min(span, Math.max(0, at));
+      const i = Math.min(cells.length - 2, Math.floor(clamped));
+      const f = clamped - i;
+      const a = cells[Math.max(0, i)];
+      const b = cells[Math.min(cells.length - 1, i + 1)];
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    }
+
+    function strokePath(path: Path, scale: number, ox: number, oy: number, width: number) {
+      const cells = path.cells;
+      ctx!.beginPath();
+      for (let i = 0; i < cells.length; i++) {
+        const prev = cells[Math.max(0, i - 1)];
+        const next = cells[Math.min(cells.length - 1, i + 1)];
+        const dx = next.x - prev.x;
+        const dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const x = cells[i].x + (-dy / len) * path.lane;
+        const y = cells[i].y + (dx / len) * path.lane;
+        const sx = ox + (x + 0.5) * CELL * scale;
+        const sy = oy + (y + 0.5) * CELL * scale;
+        if (i === 0) ctx!.moveTo(sx, sy);
+        else ctx!.lineTo(sx, sy);
+      }
+      ctx!.lineWidth = width;
+      ctx!.stroke();
     }
 
     function draw(now: number) {
-      if (stopped) return;
-      if (!document.hidden) {
-        gl!.uniform2f(uRes, canvas!.width, canvas!.height);
-        gl!.uniform1f(uTime, reduce ? 4 : (now - start) / 1000);
-        gl!.uniform2f(uMouse, mouse.x, mouse.y);
-        gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const pw = Math.floor(w * dpr);
+      const ph = Math.floor(h * dpr);
+      if (canvas!.width !== pw || canvas!.height !== ph) {
+        canvas!.width = pw;
+        canvas!.height = ph;
       }
-      if (!reduce) frame = window.requestAnimationFrame(draw);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.imageSmoothingEnabled = true;
+
+      const elapsed = (now - start) / 1000;
+      const dt = reduce ? 0 : Math.min(0.032, (now - last) / 1000);
+      last = now;
+      if (!reduce) {
+        for (const path of paths) path.travel += dt * path.speed;
+        pointer.x += (pointer.tx - pointer.x) * 0.08;
+        pointer.y += (pointer.ty - pointer.y) * 0.08;
+      }
+
+      let hy = 0;
+      for (const path of paths) {
+        const span = Math.max(1, path.cells.length - 1);
+        const head = pointAt(path, bounce(path.travel + path.phase, span));
+        hy += head.y;
+      }
+      const targetY = (hy / Math.max(1, paths.length) + 0.5) * CELL;
+      camY += (targetY - camY) * (1 - Math.exp(-Math.max(dt, 0.016) * 1.6));
+
+      let zoom = 1;
+      if (cold && !reduce) {
+        if (elapsed < 1) zoom = 1.18;
+        else if (elapsed < 5) zoom = 1.18 - ((elapsed - 1) / 4) * 0.18;
+      }
+      const scale = (w / (COLS * CELL)) * zoom;
+      const ox = w / 2 - camX * scale + pointer.x;
+      const oy = h / 2 - camY * scale + pointer.y;
+
+      ctx!.fillStyle = "#070b12";
+      ctx!.fillRect(0, 0, w, h);
+      ctx!.drawImage(world, ox, oy, world.width * scale, world.height * scale);
+      ctx!.lineCap = "round";
+      ctx!.lineJoin = "round";
+
+      const glow = Math.max(3, scale * 6);
+      const core = Math.max(1.2, scale * 1.25);
+      ctx!.strokeStyle = "rgba(186, 214, 255, 0.18)";
+      for (const path of paths) {
+        if (path.measured) continue;
+        strokePath(path, scale, ox, oy, glow);
+      }
+      ctx!.strokeStyle = "rgba(226, 238, 255, 0.92)";
+      for (const path of paths) {
+        if (path.measured) continue;
+        strokePath(path, scale, ox, oy, core);
+      }
+      ctx!.strokeStyle = "rgba(247, 147, 26, 0.22)";
+      for (const path of paths) {
+        if (!path.measured) continue;
+        strokePath(path, scale, ox, oy, glow);
+      }
+      ctx!.strokeStyle = "rgba(255, 206, 140, 0.98)";
+      for (const path of paths) {
+        if (!path.measured) continue;
+        strokePath(path, scale, ox, oy, core);
+      }
+
+      for (const path of paths) {
+        const span = Math.max(1, path.cells.length - 1);
+        const head = pointAt(path, bounce(path.travel + path.phase, span));
+        const prev = pointAt(path, Math.max(0, bounce(path.travel + path.phase, span) - 0.6));
+        const dx = head.x - prev.x;
+        const dy = head.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const x = head.x + (-dy / len) * path.lane;
+        const y = head.y + (dx / len) * path.lane;
+        const sx = ox + (x + 0.5) * CELL * scale;
+        const sy = oy + (y + 0.5) * CELL * scale;
+        ctx!.beginPath();
+        ctx!.arc(sx, sy, Math.max(1.8, scale * 2.1), 0, Math.PI * 2);
+        ctx!.fillStyle = path.measured ? "#ffe0b8" : "#f5f9ff";
+        ctx!.fill();
+      }
+
+      const vignette = ctx!.createRadialGradient(w * 0.5, h * 0.46, w * 0.2, w * 0.5, h * 0.5, w * 0.75);
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(0,0,0,0.4)");
+      ctx!.fillStyle = vignette;
+      ctx!.fillRect(0, 0, w, h);
+
+      if (!cold || elapsed > 12.2) {
+        const scrim = ctx!.createLinearGradient(0, 0, w, 0);
+        scrim.addColorStop(0, "rgba(7,11,18,0.05)");
+        scrim.addColorStop(0.3, "rgba(7,11,18,0.76)");
+        scrim.addColorStop(0.7, "rgba(7,11,18,0.76)");
+        scrim.addColorStop(1, "rgba(7,11,18,0.05)");
+        ctx!.fillStyle = scrim;
+        ctx!.fillRect(0, 0, w, h);
+      }
     }
 
     function onMove(event: PointerEvent) {
-      mouse.x = event.clientX / window.innerWidth;
-      mouse.y = 1 - event.clientY / window.innerHeight;
+      pointer.tx = (event.clientX / window.innerWidth - 0.5) * 14;
+      pointer.ty = (event.clientY / window.innerHeight - 0.5) * 8;
     }
 
-    resize();
-    draw(start);
-    window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", onMove);
+    function tick(now: number) {
+      if (stopped) return;
+      draw(now);
+      frame = window.requestAnimationFrame(tick);
+    }
+
+    if (reduce) draw(start);
+    else {
+      frame = window.requestAnimationFrame(tick);
+      window.addEventListener("pointermove", onMove);
+    }
     return () => {
       stopped = true;
       window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
-      gl.deleteProgram(program);
-      gl.deleteShader(vert);
-      gl.deleteShader(frag);
-      gl.deleteBuffer(buffer);
     };
   }, []);
 

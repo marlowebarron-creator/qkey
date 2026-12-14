@@ -176,14 +176,32 @@ html:has(.load-intro) {
   overflow: hidden;
 }
 
+html:has(.load-intro) body > header,
+html:has(.load-intro) body > main,
+html:has(.load-intro) body > footer,
+html:has(.load-intro) body > nav {
+  pointer-events: none;
+  animation: chrome-in 1.6s ease 11.4s forwards;
+  opacity: 0;
+}
+
 .load-intro {
   position: fixed;
   inset: 0;
   z-index: 80;
   display: grid;
   place-items: center;
+  background: transparent;
+  animation: cine-reveal 1.8s cubic-bezier(0.4, 0, 0.2, 1) 11.6s forwards;
+}
+
+.load-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: #070b12;
-  animation: cine-reveal 2.1s cubic-bezier(0.45, 0, 0.2, 1) 8.8s forwards;
+  pointer-events: none;
+  animation: cine-veil 2.6s ease 0.35s forwards;
 }
 
 .cine-bar {
@@ -234,6 +252,7 @@ html:has(.load-intro) {
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-top: -16vh;
   pointer-events: none;
   animation: cine-stage 9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -305,6 +324,7 @@ html:has(.load-intro) {
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
+  text-shadow: 0 16px 48px rgba(0, 0, 0, 0.72);
   animation: word-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -314,7 +334,8 @@ html:has(.load-intro) {
   font-size: 18px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  animation: tag-in 0.8s ease 7.15s both;
+  animation: tag-in 0.9s ease 7.6s both;
+  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
 }
 
 .intro-btc {
@@ -395,6 +416,24 @@ html:has(.load-intro) {
 @keyframes cine-reveal {
   to {
     opacity: 0;
+  }
+}
+
+@keyframes cine-veil {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes chrome-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
