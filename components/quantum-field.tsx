@@ -2,30 +2,73 @@
 
 import { useEffect, useRef } from "react";
 
-type Point = { x: number; y: number };
-type Sphere = {
-  x: number;
-  y: number;
-  r: number;
-  theta: number;
-  phi: number;
-  omega: number;
-  drift: number;
-  trail: Point[];
-};
+const VERT = `
+attribute vec2 a;
+void main() { gl_Position = vec4(a, 0.0, 1.0); }
+`;
 
-const INK = "#070b12";
-const RGB = "186, 214, 255";
+const FRAG = `
+precision highp float;
+uniform vec2 u_res;
+uniform float u_time;
+uniform vec2 u_mouse;
 
-function project(theta: number, phi: number, radius: number) {
-  const x = Math.sin(theta) * Math.cos(phi);
-  const y = Math.sin(theta) * Math.sin(phi);
-  const z = Math.cos(theta);
-  const tilt = 0.7;
-  return {
-    x: x * radius,
-    y: (y * Math.cos(tilt) - z * Math.sin(tilt)) * radius,
-  };
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+  vec2 m = (u_mouse - 0.5) * vec2(0.35, 0.22);
+  float t = u_time * 0.12;
+
+  vec2 q = uv + m;
+  q += 0.18 * vec2(
+    sin(q.y * 2.4 + t * 1.3),
+    cos(q.x * 2.1 - t)
+  );
+  q += 0.07 * vec2(
+    sin(q.y * 6.0 - t * 1.7),
+    cos(q.x * 5.2 + t * 0.8)
+  );
+
+  float wave = sin(q.x * 7.5 + t) * cos(q.y * 6.2 - t * 0.65);
+  float ring = sin(length(q * vec2(1.15, 0.92)) * 11.0 - t * 1.8);
+  float shear = sin((q.x * 1.4 + q.y) * 9.0 + wave * 1.6);
+  float field = wave * 0.46 + ring * 0.34 + shear * 0.2;
+
+  float hair = smoothstep(0.035, 0.0, abs(sin(field * 14.0)));
+  float glow = smoothstep(0.55, 0.0, abs(field));
+
+  float ember = smoothstep(0.045, 0.0, abs(sin(field * 6.5 + 2.1)));
+  vec3 ink = vec3(0.027, 0.04, 0.063);
+  vec3 ice = vec3(0.73, 0.84, 1.0);
+  vec3 btc = vec3(0.97, 0.576, 0.102);
+  vec3 col = ink + ice * hair * 0.34 + ice * glow * 0.06 + btc * ember * 0.28;
+
+  float well = smoothstep(0.05, 0.72, length(uv - vec2(-0.08, 0.02)));
+  col = mix(ink, col, mix(0.28, 1.0, well));
+
+  float vig = smoothstep(1.25, 0.25, length(uv));
+  col *= mix(0.55, 1.0, vig);
+
+  float grain = hash(gl_FragCoord.xy + fract(u_time) * 13.0);
+  col += (grain - 0.5) * 0.028;
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+function compile(gl: WebGLRenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
 }
 
 export function QuantumField() {
@@ -34,194 +77,73 @@ export function QuantumField() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const ctx = context;
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false });
+    if (!gl) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let spheres: Sphere[] = [];
-    let width = 0;
-    let height = 0;
+    const vert = compile(gl, gl.VERTEX_SHADER, VERT);
+    const frag = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+    if (!vert || !frag) return;
+    const program = gl.createProgram();
+    if (!program) return;
+    gl.attachShader(program, vert);
+    gl.attachShader(program, frag);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const attrib = gl.getAttribLocation(program, "a");
+    gl.enableVertexAttribArray(attrib);
+    gl.vertexAttribPointer(attrib, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes = gl.getUniformLocation(program, "u_res");
+    const uTime = gl.getUniformLocation(program, "u_time");
+    const uMouse = gl.getUniformLocation(program, "u_mouse");
+    const mouse = { x: 0.5, y: 0.5 };
     let frame = 0;
     let stopped = false;
+    const start = performance.now();
 
-    function layout() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas!.width = Math.floor(width * dpr);
-      canvas!.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const unit = Math.min(width, height);
-      const spots = width < 760
-        ? [[0.2, 0.24, 0.18], [0.8, 0.68, 0.22], [0.28, 0.8, 0.12]]
-        : [[0.14, 0.32, 0.145], [0.86, 0.2, 0.1], [0.78, 0.74, 0.16], [0.16, 0.8, 0.085], [0.48, 0.14, 0.055]];
-      spheres = spots.map(([nx, ny, nr], index) => ({
-        x: width * nx,
-        y: height * ny,
-        r: unit * nr,
-        theta: 0.9 + index * 0.4,
-        phi: index * 1.15,
-        omega: 0.42 + index * 0.07,
-        drift: index * 1.8,
-        trail: [],
-      }));
-    }
-
-    function line(alpha: number, widthPx: number) {
-      ctx.strokeStyle = `rgba(${RGB}, ${alpha})`;
-      ctx.lineWidth = widthPx;
-    }
-
-    function fringes(now: number) {
-      for (let band = 0; band < 14; band += 1) {
-        ctx.beginPath();
-        const base = ((band + 0.5) / 14) * height;
-        for (let x = 0; x <= width; x += 12) {
-          const y =
-            base +
-            Math.sin(x * 0.0065 + now * 0.00032 + band * 0.7) * 22 +
-            Math.sin(x * 0.018 - now * 0.00055 + band) * 6;
-          if (x === 0) ctx.moveTo(0, y);
-          else ctx.lineTo(x, y);
-        }
-        line(0.028 + (band % 3) * 0.008, 1);
-        ctx.stroke();
-      }
-    }
-
-    function drawSphere(item: Sphere, now: number) {
-      if (!reduce) {
-        item.phi += item.omega * 0.012;
-        item.theta = Math.PI / 2 + Math.sin(now * 0.00032 + item.drift) * 1.15;
-      }
-      const { x, y, r } = item;
-      const glow = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.05, x, y, r * 1.15);
-      glow.addColorStop(0, `rgba(${RGB}, 0.18)`);
-      glow.addColorStop(0.45, `rgba(${RGB}, 0.05)`);
-      glow.addColorStop(1, `rgba(${RGB}, 0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      line(0.55, 1.2);
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      for (let lat = 1; lat <= 5; lat += 1) {
-        const t = -1 + (lat / 6) * 2;
-        const ring = Math.sqrt(Math.max(0.04, 1 - t * t));
-        line(0.1, 1);
-        ctx.beginPath();
-        ctx.ellipse(x, y + t * r * 0.22, r * ring, r * ring * 0.3, item.phi * 0.12, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      for (let meridian = 0; meridian < 4; meridian += 1) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(item.phi * 0.45 + (meridian * Math.PI) / 4);
-        line(0.13, 1);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 0.3, r, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      line(0.2, 1);
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x, y + r);
-      ctx.moveTo(x - r, y);
-      ctx.lineTo(x + r, y);
-      ctx.stroke();
-
-      const tip = project(item.theta, item.phi, r * 0.9);
-      const point = { x: x + tip.x, y: y + tip.y };
-      item.trail.push(point);
-      if (item.trail.length > 28) item.trail.shift();
-      ctx.beginPath();
-      item.trail.forEach((p, index) => {
-        if (index === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      });
-      line(0.35, 1.2);
-      ctx.stroke();
-
-      line(0.95, 1.5);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${RGB}, 1)`;
-      ctx.shadowColor = `rgba(${RGB}, 0.95)`;
-      ctx.shadowBlur = 16;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-
-    function correlation(a: Sphere, b: Sphere, now: number) {
-      const ta = project(a.theta, a.phi, a.r * 0.9);
-      const tb = project(b.theta, b.phi, b.r * 0.9);
-      const x1 = a.x + ta.x;
-      const y1 = a.y + ta.y;
-      const x2 = b.x + tb.x;
-      const y2 = b.y + tb.y;
-      const cx = (x1 + x2) / 2;
-      const cy = (y1 + y2) / 2 - Math.min(80, Math.hypot(x2 - x1, y2 - y1) * 0.18);
-      ctx.setLineDash([2, 8]);
-      line(0.28, 1);
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.quadraticCurveTo(cx, cy, x2, y2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      for (const offset of [0, 0.33, 0.66]) {
-        const travel = (now * 0.00012 + offset) % 1;
-        const u = 1 - travel;
-        const px = u * u * x1 + 2 * u * travel * cx + travel * travel * x2;
-        const py = u * u * y1 + 2 * u * travel * cy + travel * travel * y2;
-        ctx.beginPath();
-        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${RGB}, 0.85)`;
-        ctx.fill();
-      }
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.floor(window.innerWidth * dpr);
+      const h = Math.floor(window.innerHeight * dpr);
+      canvas!.width = w;
+      canvas!.height = h;
+      gl!.viewport(0, 0, w, h);
     }
 
     function draw(now: number) {
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = INK;
-      ctx.fillRect(0, 0, width, height);
-      fringes(now);
-      const order = spheres.map((item, index) => ({ item, index })).sort((a, b) => a.item.r - b.item.r);
-      if (spheres[0] && spheres[1]) correlation(spheres[0], spheres[1], now);
-      if (spheres[2] && spheres[3]) correlation(spheres[2], spheres[3], now + 900);
-      for (const entry of order) drawSphere(entry.item, now);
-      const veil = ctx.createRadialGradient(width * 0.42, height * 0.42, 20, width * 0.5, height * 0.45, Math.max(width, height) * 0.48);
-      veil.addColorStop(0, "rgba(7, 11, 18, 0.78)");
-      veil.addColorStop(0.45, "rgba(7, 11, 18, 0.4)");
-      veil.addColorStop(1, "rgba(7, 11, 18, 0)");
-      ctx.fillStyle = veil;
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    function tick(now: number) {
       if (stopped) return;
-      if (!document.hidden) draw(now);
-      if (!reduce) frame = window.requestAnimationFrame(tick);
+      if (!document.hidden) {
+        gl!.uniform2f(uRes, canvas!.width, canvas!.height);
+        gl!.uniform1f(uTime, reduce ? 4 : (now - start) / 1000);
+        gl!.uniform2f(uMouse, mouse.x, mouse.y);
+        gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+      }
+      if (!reduce) frame = window.requestAnimationFrame(draw);
     }
 
-    layout();
-    draw(0);
-    if (!reduce) frame = window.requestAnimationFrame(tick);
-    window.addEventListener("resize", layout);
+    function onMove(event: PointerEvent) {
+      mouse.x = event.clientX / window.innerWidth;
+      mouse.y = 1 - event.clientY / window.innerHeight;
+    }
+
+    resize();
+    draw(start);
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", onMove);
     return () => {
       stopped = true;
       window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", layout);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+      gl.deleteProgram(program);
+      gl.deleteShader(vert);
+      gl.deleteShader(frag);
+      gl.deleteBuffer(buffer);
     };
   }, []);
 

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const SEEN = "qkey.intro.v1";
+const LETTERS = ["Q", "k", "e", "y"] as const;
 
 export function LoadIntro() {
   const [show, setShow] = useState(true);
@@ -37,7 +38,7 @@ export function LoadIntro() {
       if (event.key === "Escape") finish();
     };
     window.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(finish, 3400);
+    const timer = window.setTimeout(finish, 4600);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(timer);
@@ -52,22 +53,27 @@ export function LoadIntro() {
         <span className="load-intro-skip">Skip</span>
       </button>
       <div className="load-intro-stage">
-        <svg className="intro-sphere" viewBox="0 0 200 220" aria-hidden>
-          <circle className="intro-stroke s1" cx="100" cy="96" r="68" />
-          <ellipse className="intro-stroke s2" cx="100" cy="96" rx="68" ry="20" />
-          <ellipse className="intro-stroke s3" cx="100" cy="96" rx="22" ry="68" />
-          <line className="intro-stroke s4" x1="100" y1="28" x2="100" y2="164" />
+        <svg className="intro-mark" viewBox="0 0 220 220" aria-hidden>
+          <circle className="intro-stroke ice" cx="110" cy="96" r="62" />
+          <ellipse className="intro-stroke ice dim" cx="110" cy="96" rx="62" ry="18" />
+          <path className="intro-stroke ember tail" d="M154 140 L186 176" />
+          <path className="intro-stroke ember bars" d="M110 62 v46 M92 78 h28 a14 14 0 0 1 0 28 H92" />
           <g className="intro-vector">
-            <line x1="100" y1="96" x2="100" y2="36" />
-            <circle cx="100" cy="36" r="3.2" />
+            <line x1="110" y1="96" x2="158" y2="58" />
+            <circle cx="158" cy="58" r="3.4" />
           </g>
-          <text className="intro-ket" x="112" y="26">|0⟩</text>
-          <text className="intro-ket" x="112" y="176">|1⟩</text>
         </svg>
-        <div className="load-intro-word">
-          <span>Qkey</span>
+        <div className="load-intro-word" aria-label="Qkey">
+          {LETTERS.map((letter, index) => (
+            <span key={letter} style={{ animationDelay: `${1.05 + index * 0.09}s` }}>
+              {letter}
+            </span>
+          ))}
         </div>
-        <p className="load-intro-tag">A classical key, then a post-quantum one</p>
+        <p className="load-intro-tag">
+          <span className="intro-btc">₿</span>
+          Bitcoin, held with a second lock
+        </p>
       </div>
     </div>
   );

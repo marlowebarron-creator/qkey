@@ -47,6 +47,7 @@ function Choice({
   title,
   detail,
   recommended,
+  bitcoin,
   name,
   value,
   onChange,
@@ -56,6 +57,7 @@ function Choice({
   title: string;
   detail: string;
   recommended?: boolean;
+  bitcoin?: boolean;
   name: string;
   value: string;
   onChange: () => void;
@@ -63,24 +65,27 @@ function Choice({
   return (
     <label
       className={cn(
-        "relative grid cursor-pointer grid-cols-[2.5rem_1fr] gap-4 border-b py-5 pl-4 transition-colors",
-        selected ? "border-foreground bg-white/[0.03]" : "border-white/10 hover:bg-white/[0.02]",
+        "relative flex flex-1 cursor-pointer flex-col justify-center border-b py-4 pl-5 transition-colors",
+        selected ? "border-white/40 bg-white/[0.035]" : "border-white/10 hover:bg-white/[0.025]",
       )}
     >
       <span
         aria-hidden
-        className={cn("absolute top-4 bottom-4 left-0 w-px", selected ? "bg-primary" : "bg-transparent")}
+        className={cn("absolute top-4 bottom-4 left-0 w-px", selected ? (bitcoin ? "bg-bitcoin" : "bg-primary") : "bg-transparent")}
       />
       <input type="radio" name={name} value={value} checked={selected} onChange={onChange} className="sr-only" />
-      <span className={cn("pt-2 font-mono text-[11px] tracking-[0.14em]", selected ? "text-primary" : "text-muted-foreground")}>
+      <span className={cn("pt-2 font-mono text-[11px] tracking-[0.14em]", selected ? (bitcoin ? "text-bitcoin" : "text-primary") : "text-muted-foreground")}>
         {String(index + 1).padStart(2, "0")}
       </span>
       <span>
         <span className="flex flex-wrap items-baseline gap-3">
-          <span className="font-display text-[1.65rem] leading-none">{title}</span>
-          {recommended ? <span className="font-mono text-[11px] tracking-[0.14em] text-primary uppercase">Default</span> : null}
+          <span className="font-display text-[2rem] leading-none">
+            {bitcoin ? <span className="mr-2 text-bitcoin">₿</span> : null}
+            {title}
+          </span>
+          {recommended ? <span className={cn("font-mono text-[11px] tracking-[0.14em] uppercase", bitcoin ? "text-bitcoin" : "text-primary")}>Default</span> : null}
         </span>
-        <span className="mt-1.5 block max-w-[36rem] text-[14px] leading-5 text-muted-foreground">{detail}</span>
+        <span className="mt-1.5 block max-w-[36rem] text-[15px] leading-6 text-muted-foreground">{detail}</span>
       </span>
     </label>
   );
@@ -204,11 +209,11 @@ export function Generator() {
             ))}
           </nav>
 
-          <div className="grid items-start gap-5 md:grid-cols-2 md:gap-12">
-            <div>
+          <div className="grid min-h-0 flex-1 items-stretch gap-6 md:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.15fr)] md:gap-14">
+            <div className="flex flex-col justify-end md:pb-16">
               <p className="font-mono text-[11px] tracking-[0.16em] text-primary uppercase">{String(step + 1).padStart(2, "0")}</p>
-              <h1 className="mt-2 font-display text-[2.6rem] leading-[1.02] font-normal sm:text-[3.1rem]">{current.title}</h1>
-              <p className="mt-2 text-[15px] leading-6 text-muted-foreground">{current.lede}</p>
+              <h1 className="mt-2 font-display text-[2.9rem] leading-[1.02] sm:text-[3.4rem]">{current.title}</h1>
+              <p className="mt-2 text-[16px] leading-7 text-muted-foreground">{current.lede}</p>
               {step === 0 ? (
                 <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
                   Bitcoin will not check the post-quantum signature.{" "}
@@ -219,9 +224,9 @@ export function Generator() {
               ) : null}
             </div>
 
-            <div key={step} className="step-panel">
+            <div key={step} className="step-panel flex min-h-[52vh] flex-col md:min-h-0">
               {step === 0 ? (
-                <fieldset className="border-t border-border">
+                <fieldset className="flex min-h-0 flex-1 flex-col border-t border-white/10">
                   <legend className="sr-only">Classical key</legend>
                   {(Object.keys(CLASSICAL) as ClassicalAlgorithm[]).map((id) => (
                     <Choice
@@ -233,6 +238,7 @@ export function Generator() {
                       title={CLASSICAL[id].label}
                       detail={CLASSICAL[id].summary}
                       recommended={id === "secp256k1"}
+                      bitcoin={id === "secp256k1"}
                       onChange={() => setClassical(id)}
                     />
                   ))}
@@ -240,7 +246,7 @@ export function Generator() {
               ) : null}
 
               {step === 1 ? (
-                <fieldset className="border-t border-border">
+                <fieldset className="flex min-h-0 flex-1 flex-col border-t border-white/10">
                   <legend className="sr-only">Post-quantum signature</legend>
                   {PQC_ALGORITHMS.map((id) => (
                     <Choice
@@ -259,7 +265,7 @@ export function Generator() {
               ) : null}
 
               {step === 2 ? (
-                <fieldset className="border-t border-border">
+                <fieldset className="flex min-h-0 flex-1 flex-col border-t border-white/10">
                   <legend className="sr-only">Wallet encryption</legend>
                   {ENCRYPTION_OPTIONS.map((option) => (
                     <Choice
