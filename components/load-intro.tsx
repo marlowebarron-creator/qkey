@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-const SEEN = "qkey.intro.v1";
+const SEEN = "qkey.intro.v2";
 const LETTERS = ["Q", "k", "e", "y"] as const;
 
 export function LoadIntro() {
@@ -38,7 +38,7 @@ export function LoadIntro() {
       if (event.key === "Escape") finish();
     };
     window.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(finish, 4600);
+    const timer = window.setTimeout(finish, 11200);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(timer);
@@ -49,23 +49,27 @@ export function LoadIntro() {
 
   return (
     <div className="load-intro no-print" role="presentation">
+      <div className="cine-bar cine-bar-top" aria-hidden />
+      <div className="cine-bar cine-bar-bottom" aria-hidden />
       <button type="button" className="load-intro-hit" onClick={finish} aria-label="Skip introduction">
         <span className="load-intro-skip">Skip</span>
       </button>
       <div className="load-intro-stage">
+        <div className="cine-rule" aria-hidden />
         <svg className="intro-mark" viewBox="0 0 220 220" aria-hidden>
-          <circle className="intro-stroke ice" cx="110" cy="96" r="62" />
-          <ellipse className="intro-stroke ice dim" cx="110" cy="96" rx="62" ry="18" />
-          <path className="intro-stroke ember tail" d="M154 140 L186 176" />
-          <path className="intro-stroke ember bars" d="M110 62 v46 M92 78 h28 a14 14 0 0 1 0 28 H92" />
+          <circle className="intro-stroke" pathLength="1" cx="110" cy="104" r="58" />
+          <ellipse className="intro-stroke dim" pathLength="1" cx="110" cy="104" rx="58" ry="16" />
+          <ellipse className="intro-stroke dim later" pathLength="1" cx="110" cy="104" rx="18" ry="58" />
+          <path className="intro-stroke ember tail" pathLength="1" d="M150 146 L184 182" />
+          <path className="intro-stroke ember bars" pathLength="1" d="M110 70 v42 M94 86 h26 a12 12 0 0 1 0 24 H94" />
           <g className="intro-vector">
-            <line x1="110" y1="96" x2="158" y2="58" />
-            <circle cx="158" cy="58" r="3.4" />
+            <line x1="110" y1="104" x2="156" y2="64" />
+            <circle cx="156" cy="64" r="3.2" />
           </g>
         </svg>
         <div className="load-intro-word" aria-label="Qkey">
           {LETTERS.map((letter, index) => (
-            <span key={letter} style={{ animationDelay: `${1.05 + index * 0.09}s` }}>
+            <span key={letter} style={{ animationDelay: `${6.15 + index * 0.18}s` }}>
               {letter}
             </span>
           ))}
