@@ -66,6 +66,8 @@ export function EstimateDialog({
                   {block.statusLabel}
                 </span>
               </div>
+              <p className="mt-2 font-display text-[2.2rem] leading-none">{block.years}</p>
+              <p className="mt-2 text-[15px] leading-6 text-muted-foreground">{block.yearsNote}</p>
               <p className="mt-2 text-[15px] font-medium leading-6">{block.headline}</p>
               <p className="mt-1.5 text-[14px] leading-6 text-muted-foreground">{block.detail}</p>
             </section>

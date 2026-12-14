@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { p2wpkhAddress, toWif, wifToSecret } from "@/lib/address";
 import { buildChecklist } from "@/lib/checklist";
-import { buildEstimate, classicalSearchLabel, passphraseBits } from "@/lib/estimate";
+import { buildEstimate, classicalSearchLabel, passphraseBits, yearsFromLog2Ops } from "@/lib/estimate";
 import { formatWhen } from "@/lib/format";
 import { createHybridKey, restoreFromMnemonic } from "@/lib/hybrid";
 import { toPublicBundle, toShareToken, bundleFromToken } from "@/lib/public";
@@ -95,6 +95,10 @@ describe("estimates", () => {
     expect(estimate.blocks[0].detail).toContain("38 hours");
     expect(estimate.blocks[1].headline).toBe("No known attack");
     expect(estimate.blocks[1].detail.toLowerCase()).toContain("overstates the proof");
+    expect(yearsFromLog2Ops(128)).toBe("10^19 years");
+    expect(estimate.blocks[0].years).toBe("10^19 years");
+    expect(estimate.blocks[1].years).toBe("10^38 years");
+    expect(estimate.blocks[2].years).toMatch(/years$/);
   });
 
   it("marks a short passphrase as guessable and a long random one as impractical", () => {

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { EstimateDialog } from "@/components/estimate-dialog";
+import { YearFigures } from "@/components/year-figures";
+import { buildEstimate } from "@/lib/estimate";
 import { KeyResult } from "@/components/key-result";
 import {
   CLASSICAL,
@@ -14,6 +16,7 @@ import {
   type EncryptionId,
   type PqcAlgorithm,
 } from "@/lib/spec";
+import { consumeHomeRequest, HOME_EVENT } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import type { KeyFile } from "@/lib/types";
 
@@ -105,7 +108,19 @@ export function Generator() {
 
   useEffect(() => {
     let cancelled = false;
+    const goToStart = () => {
+      cancelled = true;
+      consumeHomeRequest();
+      setKey(null);
+      setStep(0);
+      setConfirmReset(false);
+      setEstimateOpen(false);
+      setError(null);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener(HOME_EVENT, goToStart);
     (async () => {
+      if (consumeHomeRequest()) return;
       const session = await import("@/lib/session");
       const raw = session.readSessionRaw();
       const storedEncryption = session.readEncryptionId();
@@ -126,6 +141,7 @@ export function Generator() {
     })();
     return () => {
       cancelled = true;
+      window.removeEventListener(HOME_EVENT, goToStart);
     };
   }, []);
 
@@ -174,6 +190,8 @@ export function Generator() {
   }
 
   const current = STEPS[step];
+  const estimate = buildEstimate({ classical, pqc, encryption });
+  const visibleYears = step >= 3 ? estimate.blocks : [estimate.blocks[step]];
 
   return (
     <>
@@ -214,6 +232,7 @@ export function Generator() {
               <p className="font-mono text-[11px] tracking-[0.16em] text-primary uppercase">{String(step + 1).padStart(2, "0")}</p>
               <h1 className="mt-2 font-display text-[2.9rem] leading-[1.02] sm:text-[3.4rem]">{current.title}</h1>
               <p className="mt-2 text-[16px] leading-7 text-muted-foreground">{current.lede}</p>
+              <YearFigures blocks={visibleYears} />
               {step === 0 ? (
                 <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
                   Bitcoin will not check the post-quantum signature.{" "}

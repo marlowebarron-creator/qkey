@@ -6,7 +6,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Check, Copy } from "lucide-react";
 import { ListGroup } from "@/components/list";
-import { classicalSearchLabel, passphraseBits } from "@/lib/estimate";
+import { buildEstimate, classicalSearchLabel, passphraseBits } from "@/lib/estimate";
+import { YearFigures } from "@/components/year-figures";
 import { formatWhen } from "@/lib/format";
 import {
   CLASSICAL,
@@ -205,8 +206,9 @@ export function KeyResult({
         <p className="mt-2 text-[13px] text-muted-foreground">NIST security category {category} of 5</p>
       </div>
 
-      <button type="button" onClick={onEstimate} className="mt-4 text-[14px] font-medium text-primary">
-        Quantum estimate
+      <YearFigures blocks={buildEstimate({ classical: keyFile.classical.algorithm, pqc: keyFile.postQuantum.algorithm, encryption }).blocks} />
+      <button type="button" onClick={onEstimate} className="mt-3 text-[14px] font-medium text-primary">
+        Read the full estimate
       </button>
 
       <p className="mt-6 text-[13px] text-muted-foreground">

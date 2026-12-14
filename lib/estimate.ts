@@ -14,9 +14,41 @@ export type EstimateBlock = {
   title: string;
   status: EstimateStatus;
   statusLabel: string;
+  years: string;
+  yearsNote: string;
   headline: string;
   detail: string;
 };
+
+const TRILLION_PER_SECOND = 1e12;
+const LOG10_YEAR_SECONDS = Math.log10(365.25 * 86400);
+
+export function yearsFromLog2Ops(log2Ops: number, ratePerSecond = TRILLION_PER_SECOND): string {
+  const log10Years = log2Ops * Math.log10(2) - Math.log10(ratePerSecond) - LOG10_YEAR_SECONDS;
+  if (!Number.isFinite(log10Years)) return "Not a year count";
+  if (log10Years >= 12) return `10^${Math.round(log10Years)} years`;
+  if (log10Years >= 9) {
+    const billions = Math.max(1, Math.round(10 ** (log10Years - 9)));
+    return `${billions.toLocaleString("en-US")} billion years`;
+  }
+  if (log10Years >= 6) {
+    const millions = Math.max(1, Math.round(10 ** (log10Years - 6)));
+    return `${millions.toLocaleString("en-US")} million years`;
+  }
+  if (log10Years >= 3) {
+    const thousands = Math.max(1, Math.round(10 ** (log10Years - 3)));
+    return `${thousands.toLocaleString("en-US")} thousand years`;
+  }
+  if (log10Years >= 0) {
+    return `${Math.max(1, Math.round(10 ** log10Years)).toLocaleString("en-US")} years`;
+  }
+  const years = 10 ** log10Years;
+  const days = years * 365.25;
+  if (days >= 1) return `${Math.max(1, Math.round(days)).toLocaleString("en-US")} days`;
+  const hours = days * 24;
+  if (hours >= 1) return `${Math.max(1, Math.round(hours)).toLocaleString("en-US")} hours`;
+  return "Under 1 hour";
+}
 
 const STATUS_LABEL: Record<EstimateStatus, string> = {
   "no-practical-attack": "No practical crack",
@@ -76,50 +108,67 @@ function classicalBlock(classical: ClassicalAlgorithm): EstimateBlock {
     title: name,
     status: "not-today",
     statusLabel: statusLabel("not-today"),
-    headline: "Minutes to days, on a computer that does not exist",
-    detail: `Shor’s algorithm would forge a 256-bit elliptic-curve signature once a large fault-tolerant quantum computer exists. A 2023 estimate by Daniel Litinski puts that at about 10 minutes per key on one proposed design with about 6.9 million physical qubits, or about 38 hours if the machine is limited to ordinary 2D connections. No such machine is public. With today’s computers the cost is about 2^128 steps, which is not a practical crack.${curveNote}`,
+    years: yearsFromLog2Ops(128),
+    yearsNote:
+      "Years on today’s computers, at a generous trillion tries a second. A future quantum computer would not take years: about 10 minutes on one published design, or about 38 hours with stricter hardware. That machine is not public.",
+    headline: yearsFromLog2Ops(128),
+    detail: `Shor’s algorithm would forge a 256-bit elliptic-curve signature once a large fault-tolerant quantum computer exists. A 2023 estimate by Daniel Litinski puts that at about 10 minutes per key on one proposed design with about 6.9 million physical qubits, or about 38 hours if the machine is limited to ordinary 2D connections. No such machine is public. With today’s computers the cost is about 2^128 steps: ${yearsFromLog2Ops(128)}.${curveNote}`,
   };
 }
 
 function pqcBlock(pqc: PqcAlgorithm): EstimateBlock {
   const category = PQC[pqc].category;
+  const bits = category === 2 ? 128 : category === 3 ? 192 : 256;
+  const years = yearsFromLog2Ops(bits);
   return {
     title: pqc,
     status: "no-practical-attack",
     statusLabel: statusLabel("no-practical-attack"),
+    years,
+    yearsNote: `Years against known attacks, counted at a trillion tries a second. NIST category ${category}. No method is known that finishes in minutes the way Shor’s algorithm would on Bitcoin. Calling that uncrackable overstates the proof.`,
     headline: "No known attack",
-    detail: `${pqc} is a NIST FIPS 204 parameter set, security category ${category}. No published attack, classical or quantum, breaks it the way Shor’s algorithm breaks elliptic curves. Calling that uncrackable overstates the proof. The accurate statement is that no known method finishes.`,
+    detail: `${pqc} is a NIST FIPS 204 parameter set, security category ${category}. At a trillion tries a second, known attacks still take ${years}. No published attack, classical or quantum, breaks it the way Shor’s algorithm breaks elliptic curves. Calling that uncrackable overstates the proof. The accurate statement is that no known method finishes.`,
   };
 }
 
 function encryptionBlock(encryption: EncryptionId): EstimateBlock {
   const option = encryptionOption(encryption);
   if (!option.kem) {
+    const aesYears = yearsFromLog2Ops(128);
     return {
       title: "Wallet encryption, AES-256",
       status: "depends",
       statusLabel: statusLabel("depends"),
+      years: aesYears,
+      yearsNote:
+        "That is the AES-256 key itself, even with a quantum speedup, at a trillion tries a second. A short passphrase is guessed in far fewer years. The rows below assume one million guesses a second and random characters.",
       headline: "The passphrase is the variable",
       detail:
-        "AES-256 is not a practical quantum crack. Grover’s algorithm still leaves about 2^128 steps against the key itself. A short or common passphrase is a different problem: it can be guessed. The figures below assume one million guesses per second against this file’s password hash, and they assume the characters are random. A sentence of ordinary words is weaker than the count.",
+        `AES-256 is not a practical quantum crack. Grover’s algorithm still leaves about 2^128 steps against the key itself: ${aesYears} at a trillion tries a second. A short or common passphrase is a different problem: it can be guessed. The figures below assume one million guesses per second against this file’s password hash, and they assume the characters are random. A sentence of ordinary words is weaker than the count.`,
     };
   }
   const category = option.kem === "ML-KEM-512" ? 1 : option.kem === "ML-KEM-768" ? 3 : 5;
+  const bits = category === 1 ? 128 : category === 3 ? 192 : 256;
+  const years = yearsFromLog2Ops(bits);
   if (option.needsPassword) {
     return {
       title: `Wallet encryption, ${option.kem} and a passphrase`,
       status: "no-practical-attack",
       statusLabel: statusLabel("no-practical-attack"),
+      years,
+      yearsNote: `Years to break ${option.kem} alone, NIST category ${category}, at a trillion tries a second. Someone who also has the 24 words still has to guess the passphrase.`,
       headline: "No known attack on the file alone",
-      detail: `Someone who steals only the file has to break ${option.kem}, NIST category ${category}. No practical attack is known. Someone who also has the 24 words still has to guess the passphrase. Use a long random one.`,
+      detail: `Someone who steals only the file has to break ${option.kem}, NIST category ${category}: ${years} at a trillion tries a second. No practical attack is known. Someone who also has the 24 words still has to guess the passphrase. Use a long random one.`,
     };
   }
   return {
     title: `Wallet encryption, ${option.kem}`,
     status: "no-practical-attack",
     statusLabel: statusLabel("no-practical-attack"),
+    years,
+    yearsNote: `Years against known attacks on ${option.kem}, NIST category ${category}. Anyone with the 24 words can open the file. That is what a backup is for.`,
     headline: "No known attack on the sealed file",
-    detail: `The file is sealed to ${option.kem}, NIST category ${category}, using a key derived from the 24 words. No practical attack on that lock is known. Anyone who has the words can open it. That is what a backup is for. It is not a proof that the algorithm can never fail.`,
+    detail: `The file is sealed to ${option.kem}, NIST category ${category}, using a key derived from the 24 words. At a trillion tries a second, known attacks still take ${years}. Anyone who has the words can open it. That is what a backup is for. It is not a proof that the algorithm can never fail.`,
   };
 }
 
