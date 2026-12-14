@@ -78,7 +78,7 @@ export function RecoveryKit() {
         {key.classical.address ? <p className="mt-3 font-mono text-[14px] break-all">{key.classical.address}</p> : null}
         <ol className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border sm:grid-cols-3">
           {words.map((word, index) => (
-            <li key={`${word}-${index}`} className="flex gap-2 bg-white px-3 py-2">
+            <li key={`${word}-${index}`} className="flex gap-2 bg-card px-3 py-2">
               <span className="w-5 text-[12px] text-muted-foreground tabular-nums">{index + 1}</span>
               <span className="text-[15px] font-medium">{word}</span>
             </li>

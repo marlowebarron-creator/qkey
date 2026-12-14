@@ -136,7 +136,7 @@ export function Generator() {
                     key={id}
                     className={cn(
                       "cursor-pointer rounded-full px-3 py-2 text-center text-[14px] font-medium",
-                      selected ? "bg-white text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-black/5" : "text-muted-foreground",
+                      selected ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.35)] ring-1 ring-white/10" : "text-muted-foreground",
                     )}
                   >
                     <input

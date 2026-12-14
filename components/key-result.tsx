@@ -251,7 +251,7 @@ export function KeyResult({
           <>
             <ol className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border sm:grid-cols-3">
               {words.map((word, index) => (
-                <li key={`${word}-${index}`} className="flex items-baseline gap-2 bg-white px-3 py-2.5">
+                <li key={`${word}-${index}`} className="flex items-baseline gap-2 bg-card px-3 py-2.5">
                   <span className="w-5 text-[12px] text-muted-foreground tabular-nums">{index + 1}</span>
                   <span className="text-[15px] font-medium">{word}</span>
                 </li>
@@ -282,7 +282,7 @@ export function KeyResult({
         <h3 className="text-[15px] font-medium">Before you close this tab</h3>
         <ul className="mt-3 overflow-hidden rounded-2xl bg-muted">
           {SAFETY.map(([title, body]) => (
-            <li key={title} className="px-4 py-3.5 not-last:border-b not-last:border-white">
+            <li key={title} className="px-4 py-3.5 not-last:border-b not-last:border-background">
               <p className="text-[15px] font-medium">{title}</p>
               <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{body}</p>
             </li>
@@ -304,7 +304,7 @@ export function KeyResult({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="new-password"
-                className="mt-1.5 h-12 w-full rounded-xl border border-input px-3 text-base"
+                className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground"
               />
             </label>
             <label className="block">
@@ -314,7 +314,7 @@ export function KeyResult({
                 value={confirm}
                 onChange={(event) => setConfirm(event.target.value)}
                 autoComplete="new-password"
-                className="mt-1.5 h-12 w-full rounded-xl border border-input px-3 text-base"
+                className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground"
               />
             </label>
             {password.length > 0 ? (

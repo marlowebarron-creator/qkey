@@ -5,7 +5,8 @@ import { useEffect, useRef } from "react";
 type Qubit = { x: number; y: number; phase: number; speed: number; radius: number };
 type Bond = { a: number; b: number; age: number };
 
-const BLUE = "33, 81, 214";
+const BLUE = "166, 196, 255";
+const FIELD = "#070b12";
 
 export function QuantumField() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -84,11 +85,11 @@ export function QuantumField() {
 
     function draw(now: number) {
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#f4f7fb";
+      ctx.fillStyle = FIELD;
       ctx.fillRect(0, 0, width, height);
 
       ctx.lineWidth = 1;
-      ctx.strokeStyle = `rgba(${BLUE}, 0.13)`;
+      ctx.strokeStyle = `rgba(${BLUE}, 0.22)`;
       ctx.beginPath();
       for (const [i, j] of lattice) {
         ctx.moveTo(qubits[i].x, qubits[i].y);
@@ -112,8 +113,11 @@ export function QuantumField() {
         const travel = bond.age;
         ctx.beginPath();
         ctx.arc(from.x + (to.x - from.x) * travel, from.y + (to.y - from.y) * travel, 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${BLUE}, ${0.45 + fade * 0.55})`;
+        ctx.fillStyle = `rgba(${BLUE}, ${0.7 + fade * 0.3})`;
+        ctx.shadowColor = `rgba(${BLUE}, 0.85)`;
+        ctx.shadowBlur = 10;
         ctx.fill();
+        ctx.shadowBlur = 0;
       }
 
       for (const qubit of qubits) {
@@ -133,14 +137,17 @@ export function QuantumField() {
         ctx.beginPath();
         ctx.arc(dotX, dotY, 1.7, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${BLUE}, 1)`;
-        ctx.globalAlpha = 0.45 + wave * 0.55;
+        ctx.globalAlpha = 0.55 + wave * 0.45;
+        ctx.shadowColor = `rgba(${BLUE}, 0.7)`;
+        ctx.shadowBlur = 6;
         ctx.fill();
+        ctx.shadowBlur = 0;
         ctx.globalAlpha = 1;
       }
 
       const veil = ctx.createRadialGradient(width * 0.5, height * 0.28, width * 0.05, width * 0.5, height * 0.4, Math.max(width, height) * 0.62);
-      veil.addColorStop(0, "rgba(255, 255, 255, 0.55)");
-      veil.addColorStop(1, "rgba(255, 255, 255, 0)");
+      veil.addColorStop(0, "rgba(7, 11, 18, 0.78)");
+      veil.addColorStop(1, "rgba(7, 11, 18, 0.2)");
       ctx.fillStyle = veil;
       ctx.fillRect(0, 0, width, height);
     }

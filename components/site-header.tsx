@@ -23,7 +23,7 @@ function isActive(pathname: string, href: string): boolean {
 export function SiteHeader() {
   const pathname = usePathname();
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-border bg-white">
+    <header className="no-print sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">

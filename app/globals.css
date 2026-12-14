@@ -53,28 +53,28 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.21 0.012 264);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.012 264);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.012 264);
-  --primary: oklch(0.53 0.2 263);
-  --primary-foreground: oklch(0.99 0.002 264);
-  --secondary: oklch(0.97 0.004 264);
-  --secondary-foreground: oklch(0.21 0.012 264);
-  --muted: oklch(0.972 0.004 264);
-  --muted-foreground: oklch(0.5 0.02 264);
-  --accent: oklch(0.96 0.012 264);
-  --accent-foreground: oklch(0.21 0.012 264);
-  --destructive: oklch(0.52 0.19 25);
-  --border: oklch(0.922 0.006 264);
-  --input: oklch(0.922 0.006 264);
-  --ring: oklch(0.53 0.2 263);
-  --warning: oklch(0.975 0.028 88);
-  --warning-foreground: oklch(0.35 0.05 65);
-  --success: oklch(0.965 0.03 155);
-  --success-foreground: oklch(0.36 0.08 155);
+  --background: oklch(0.145 0.02 264);
+  --foreground: oklch(0.96 0.008 264);
+  --card: oklch(0.2 0.022 264);
+  --card-foreground: oklch(0.96 0.008 264);
+  --popover: oklch(0.2 0.022 264);
+  --popover-foreground: oklch(0.96 0.008 264);
+  --primary: oklch(0.68 0.15 258);
+  --primary-foreground: oklch(0.16 0.03 264);
+  --secondary: oklch(0.24 0.02 264);
+  --secondary-foreground: oklch(0.96 0.008 264);
+  --muted: oklch(0.23 0.02 264);
+  --muted-foreground: oklch(0.76 0.02 264);
+  --accent: oklch(0.26 0.03 258);
+  --accent-foreground: oklch(0.96 0.008 264);
+  --destructive: oklch(0.7 0.16 22);
+  --border: oklch(0.34 0.02 264);
+  --input: oklch(0.38 0.02 264);
+  --ring: oklch(0.68 0.15 258);
+  --warning: oklch(0.3 0.045 75);
+  --warning-foreground: oklch(0.92 0.04 90);
+  --success: oklch(0.3 0.045 155);
+  --success-foreground: oklch(0.9 0.05 155);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -134,10 +134,11 @@
   }
   html {
     @apply font-sans;
-    color-scheme: light;
+    color-scheme: dark;
   }
   ::selection {
-    background: oklch(0.9 0.04 263);
+    background: oklch(0.42 0.08 258);
+    color: oklch(0.98 0.005 264);
   }
 }
 
@@ -148,13 +149,14 @@
   overflow: hidden;
   border: none;
   padding: 0;
-  background: white;
-  color: inherit;
+  background: var(--card);
+  color: var(--foreground);
   border-radius: 1.5rem;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
 }
 
 .estimate-dialog::backdrop {
-  background: rgba(10, 11, 13, 0.48);
+  background: rgba(0, 0, 0, 0.66);
 }
 
 .quantum-field {
@@ -176,7 +178,7 @@ html:has(.load-intro) {
   z-index: 80;
   display: grid;
   place-items: center;
-  background: white;
+  background: var(--background);
   animation: load-lift 0.9s cubic-bezier(0.76, 0, 0.18, 1) 1.28s forwards;
 }
 
@@ -227,14 +229,14 @@ html:has(.load-intro) {
 .load-slab-a {
   left: 8px;
   border-color: var(--primary);
-  background: color-mix(in oklch, var(--primary) 10%, white);
+  background: color-mix(in oklch, var(--primary) 22%, var(--background));
   animation: slab-a 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .load-slab-b {
   left: 34px;
-  border-color: var(--foreground);
-  background: white;
+  border-color: oklch(0.86 0.02 264);
+  background: var(--card);
   animation: slab-b 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 
@@ -331,11 +333,16 @@ html:has(.load-intro) {
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .quantum-field,
+  .load-intro {
     display: none !important;
   }
-  body {
+  body,
+  main,
+  .print-sheet {
     background: white !important;
+    color: #141414 !important;
   }
   main {
     padding-bottom: 0 !important;

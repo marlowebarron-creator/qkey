@@ -131,7 +131,7 @@ export function VerifyTool() {
             }}
             className={cn(
               "rounded-full px-3 py-2 text-[14px] font-medium",
-              mode === id ? "bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-black/5" : "text-muted-foreground",
+              mode === id ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.35)] ring-1 ring-white/10" : "text-muted-foreground",
             )}
           >
             {label}
@@ -158,7 +158,7 @@ export function VerifyTool() {
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            className="mt-1.5 min-h-28 w-full rounded-xl border border-input px-3 py-3 text-base"
+            className="mt-1.5 min-h-28 w-full rounded-xl border border-input bg-card px-3 py-3 text-base text-foreground"
             placeholder="Paste the 24 words"
           />
           <fieldset className="mt-4">
@@ -216,7 +216,7 @@ export function VerifyTool() {
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className="mt-1.5 min-h-24 w-full rounded-xl border border-input px-3 py-3 text-base"
+                className="mt-1.5 min-h-24 w-full rounded-xl border border-input bg-card px-3 py-3 text-base text-foreground"
               />
             </label>
           ) : null}
@@ -228,7 +228,7 @@ export function VerifyTool() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
-                className="mt-1.5 h-12 w-full rounded-xl border border-input px-3 text-base"
+                className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base text-foreground"
               />
             </label>
           ) : null}

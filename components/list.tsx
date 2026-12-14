@@ -6,7 +6,7 @@ export const listRowClass =
   "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
 
 export function ListGroup({ children }: { children: React.ReactNode }) {
-  return <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">{children}</div>;
+  return <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">{children}</div>;
 }
 
 export function ListLink({ href, title, detail }: { href: string; title: string; detail?: string }) {

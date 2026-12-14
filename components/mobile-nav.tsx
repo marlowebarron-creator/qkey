@@ -23,7 +23,7 @@ function isActive(pathname: string, href: string): boolean {
 export function MobileNav() {
   const pathname = usePathname();
   return (
-    <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white md:hidden" aria-label="Primary">
+    <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/90 backdrop-blur-xl md:hidden" aria-label="Primary">
       <ul className="grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
         {ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
