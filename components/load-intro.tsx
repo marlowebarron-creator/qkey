@@ -16,8 +16,7 @@ export function LoadIntro() {
     } catch {
       seen = false;
     }
-    // Hide a repeat visit before paint. sessionStorage is not available during render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read after mount, before the browser paints
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is only available after mount
     if (reduce || seen) setShow(false);
   }, []);
 
@@ -38,7 +37,7 @@ export function LoadIntro() {
       if (event.key === "Escape") finish();
     };
     window.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(finish, 2300);
+    const timer = window.setTimeout(finish, 3400);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(timer);
@@ -53,15 +52,22 @@ export function LoadIntro() {
         <span className="load-intro-skip">Skip</span>
       </button>
       <div className="load-intro-stage">
-        <div className="load-intro-mark" aria-hidden>
-          <span className="load-slab load-slab-a" />
-          <span className="load-slab load-slab-b" />
-        </div>
+        <svg className="intro-sphere" viewBox="0 0 200 220" aria-hidden>
+          <circle className="intro-stroke s1" cx="100" cy="96" r="68" />
+          <ellipse className="intro-stroke s2" cx="100" cy="96" rx="68" ry="20" />
+          <ellipse className="intro-stroke s3" cx="100" cy="96" rx="22" ry="68" />
+          <line className="intro-stroke s4" x1="100" y1="28" x2="100" y2="164" />
+          <g className="intro-vector">
+            <line x1="100" y1="96" x2="100" y2="36" />
+            <circle cx="100" cy="36" r="3.2" />
+          </g>
+          <text className="intro-ket" x="112" y="26">|0⟩</text>
+          <text className="intro-ket" x="112" y="176">|1⟩</text>
+        </svg>
         <div className="load-intro-word">
           <span>Qkey</span>
         </div>
-        <p className="load-intro-tag">Classical and post-quantum</p>
-        <div className="load-intro-line" aria-hidden />
+        <p className="load-intro-tag">A classical key, then a post-quantum one</p>
       </div>
     </div>
   );

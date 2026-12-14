@@ -17,12 +17,77 @@ import {
 import { cn } from "@/lib/utils";
 import type { KeyFile } from "@/lib/types";
 
+const STEPS = [
+  {
+    title: "Which classical key?",
+    lede: "Bitcoin is the one to leave selected if you are not sure. Ed25519 is not a Bitcoin, Solana, or Phantom key.",
+  },
+  {
+    title: "Which post-quantum signature?",
+    lede: "ML-DSA-65 is the default. Larger means more to store. The network does not check this signature yet.",
+  },
+  {
+    title: "How should the file be sealed?",
+    lede: "This locks the download. The 24 words still restore the key. Leave ML-KEM-768 if you are not sure.",
+  },
+  {
+    title: "Generate the key",
+    lede: "Both keys come from the same 24 words, in this browser. Nothing is uploaded.",
+  },
+] as const;
+
 function errorText(error: unknown): string {
   if (error instanceof Error && error.name === "KeyError") return error.message;
   return "Something went wrong before a key was created. Nothing was saved.";
 }
 
+function Choice({
+  index,
+  selected,
+  title,
+  detail,
+  recommended,
+  name,
+  value,
+  onChange,
+}: {
+  index: number;
+  selected: boolean;
+  title: string;
+  detail: string;
+  recommended?: boolean;
+  name: string;
+  value: string;
+  onChange: () => void;
+}) {
+  return (
+    <label
+      className={cn(
+        "relative grid cursor-pointer grid-cols-[2.5rem_1fr] gap-4 border-b py-5 pl-4 transition-colors",
+        selected ? "border-foreground bg-white/[0.03]" : "border-white/10 hover:bg-white/[0.02]",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn("absolute top-4 bottom-4 left-0 w-px", selected ? "bg-primary" : "bg-transparent")}
+      />
+      <input type="radio" name={name} value={value} checked={selected} onChange={onChange} className="sr-only" />
+      <span className={cn("pt-2 font-mono text-[11px] tracking-[0.14em]", selected ? "text-primary" : "text-muted-foreground")}>
+        {String(index + 1).padStart(2, "0")}
+      </span>
+      <span>
+        <span className="flex flex-wrap items-baseline gap-3">
+          <span className="font-display text-[1.65rem] leading-none">{title}</span>
+          {recommended ? <span className="font-mono text-[11px] tracking-[0.14em] text-primary uppercase">Default</span> : null}
+        </span>
+        <span className="mt-1.5 block max-w-[36rem] text-[14px] leading-5 text-muted-foreground">{detail}</span>
+      </span>
+    </label>
+  );
+}
+
 export function Generator() {
+  const [step, setStep] = useState(0);
   const [classical, setClassical] = useState<ClassicalAlgorithm>("secp256k1");
   const [pqc, setPqc] = useState<PqcAlgorithm>("ML-DSA-65");
   const [encryption, setEncryption] = useState<EncryptionId>("ml-kem-768");
@@ -69,6 +134,11 @@ export function Generator() {
     return () => window.removeEventListener("beforeunload", onBefore);
   }, [key]);
 
+  function go(next: number) {
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  }
+
   async function generate() {
     setBusy(true);
     setError(null);
@@ -95,166 +165,186 @@ export function Generator() {
     setKey(null);
     setSaved(false);
     setConfirmReset(false);
+    setStep(0);
   }
+
+  const current = STEPS[step];
 
   return (
     <>
       {key ? (
-        <KeyResult
-          keyFile={key}
-          encryption={encryption}
-          saved={saved}
-          onSaved={() => setSaved(true)}
-          onEstimate={() => setEstimateOpen(true)}
-          onStartOver={() => setConfirmReset(true)}
-          confirmReset={confirmReset}
-          onKeep={() => setConfirmReset(false)}
-          onDiscard={discard}
-        />
+        <div className="mx-auto w-full max-w-2xl px-5 pt-5 pb-8">
+          <KeyResult
+            keyFile={key}
+            encryption={encryption}
+            saved={saved}
+            onSaved={() => setSaved(true)}
+            onEstimate={() => setEstimateOpen(true)}
+            onStartOver={() => setConfirmReset(true)}
+            confirmReset={confirmReset}
+            onKeep={() => setConfirmReset(false)}
+            onDiscard={discard}
+          />
+        </div>
       ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void generate();
-          }}
-        >
-          <div className="rounded-2xl bg-warning px-4 py-3 text-[14px] leading-6 text-warning-foreground">
-            Bitcoin does not check the post-quantum signature. Do not send savings to the address this creates.{" "}
-            <Link href="/risk" className="font-medium text-foreground underline underline-offset-4">
-              Why that matters
-            </Link>
-          </div>
+        <div className="mx-auto w-full max-w-5xl px-5 pt-5 pb-8">
+          <nav className="mb-8 flex flex-wrap gap-x-5 gap-y-2" aria-label="Steps">
+            {["Classical", "Signature", "Seal", "Generate"].map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => index < step && go(index)}
+                className={cn(
+                  "font-mono text-[11px] tracking-[0.16em] uppercase",
+                  index === step ? "text-foreground" : index < step ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {String(index + 1).padStart(2, "0")} {label}
+              </button>
+            ))}
+          </nav>
 
-          <fieldset className="mt-8">
-            <legend className="text-[13px] font-medium">Classical key</legend>
-            <p className="mt-1 text-[13px] leading-5 text-muted-foreground">Not sure? Leave Bitcoin selected.</p>
-            <div className="mt-3 grid grid-cols-2 rounded-full bg-muted p-1">
-              {(Object.keys(CLASSICAL) as ClassicalAlgorithm[]).map((id) => {
-                const selected = classical === id;
-                return (
-                  <label
-                    key={id}
-                    className={cn(
-                      "cursor-pointer rounded-full px-3 py-2 text-center text-[14px] font-medium",
-                      selected ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.35)] ring-1 ring-white/10" : "text-muted-foreground",
-                    )}
-                  >
-                    <input
-                      type="radio"
+          <div className="grid items-start gap-5 md:grid-cols-2 md:gap-12">
+            <div>
+              <p className="font-mono text-[11px] tracking-[0.16em] text-primary uppercase">{String(step + 1).padStart(2, "0")}</p>
+              <h1 className="mt-2 font-display text-[2.6rem] leading-[1.02] font-normal sm:text-[3.1rem]">{current.title}</h1>
+              <p className="mt-2 text-[15px] leading-6 text-muted-foreground">{current.lede}</p>
+              {step === 0 ? (
+                <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
+                  Bitcoin will not check the post-quantum signature.{" "}
+                  <Link href="/risk" className="font-medium text-primary">
+                    Why that matters
+                  </Link>
+                </p>
+              ) : null}
+            </div>
+
+            <div key={step} className="step-panel">
+              {step === 0 ? (
+                <fieldset className="border-t border-border">
+                  <legend className="sr-only">Classical key</legend>
+                  {(Object.keys(CLASSICAL) as ClassicalAlgorithm[]).map((id) => (
+                    <Choice
+                      key={id}
+                      index={Object.keys(CLASSICAL).indexOf(id)}
                       name="classical"
                       value={id}
-                      checked={selected}
+                      selected={classical === id}
+                      title={CLASSICAL[id].label}
+                      detail={CLASSICAL[id].summary}
+                      recommended={id === "secp256k1"}
                       onChange={() => setClassical(id)}
-                      className="sr-only"
                     />
-                    {CLASSICAL[id].label}
-                  </label>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-[14px] leading-6 text-muted-foreground">{CLASSICAL[classical].summary}</p>
-          </fieldset>
+                  ))}
+                </fieldset>
+              ) : null}
 
-          <fieldset className="mt-8">
-            <legend className="text-[13px] font-medium">Post-quantum signature</legend>
-            <div className="mt-3 space-y-2">
-              {PQC_ALGORITHMS.map((id) => {
-                const selected = pqc === id;
-                const size = PQC_SIZES[id].publicKey.toLocaleString("en-US");
-                return (
-                  <label
-                    key={id}
-                    className={cn(
-                      "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5",
-                      selected ? "border-primary bg-primary/5" : "border-border",
-                    )}
-                  >
-                    <input
-                      type="radio"
+              {step === 1 ? (
+                <fieldset className="border-t border-border">
+                  <legend className="sr-only">Post-quantum signature</legend>
+                  {PQC_ALGORITHMS.map((id) => (
+                    <Choice
+                      key={id}
+                      index={PQC_ALGORITHMS.indexOf(id)}
                       name="pqc"
                       value={id}
-                      checked={selected}
+                      selected={pqc === id}
+                      title={id}
+                      recommended={PQC[id].recommended}
+                      detail={`Category ${PQC[id].category} · ${PQC_SIZES[id].publicKey.toLocaleString("en-US")} byte public key. ${PQC[id].detail}`}
                       onChange={() => setPqc(id)}
-                      className="mt-1 accent-primary"
                     />
-                    <span>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-medium">{id}</span>
-                        {PQC[id].recommended ? (
-                          <span className="text-[12px] font-medium text-primary">Recommended</span>
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">
-                        Category {PQC[id].category} · {size} byte public key. {PQC[id].detail}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+                  ))}
+                </fieldset>
+              ) : null}
 
-          <fieldset className="mt-8">
-            <legend className="text-[13px] font-medium">Wallet encryption</legend>
-            <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
-              This seals the downloaded file. Not sure? Leave ML-KEM-768 selected. The 24 words still restore the key.
-            </p>
-            <div className="mt-3 space-y-2">
-              {ENCRYPTION_OPTIONS.map((option) => {
-                const selected = encryption === option.id;
-                return (
-                  <label
-                    key={option.id}
-                    className={cn(
-                      "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5",
-                      selected ? "border-primary bg-primary/5" : "border-border",
-                    )}
-                  >
-                    <input
-                      type="radio"
+              {step === 2 ? (
+                <fieldset className="border-t border-border">
+                  <legend className="sr-only">Wallet encryption</legend>
+                  {ENCRYPTION_OPTIONS.map((option) => (
+                    <Choice
+                      key={option.id}
+                      index={ENCRYPTION_OPTIONS.indexOf(option)}
                       name="encryption"
                       value={option.id}
-                      checked={selected}
+                      selected={encryption === option.id}
+                      title={option.title}
+                      detail={option.detail}
+                      recommended={option.recommended}
                       onChange={() => setEncryption(option.id)}
-                      className="mt-1 accent-primary"
                     />
-                    <span>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-medium">{option.title}</span>
-                        {option.recommended ? (
-                          <span className="text-[12px] font-medium text-primary">Recommended</span>
-                        ) : null}
+                  ))}
+                </fieldset>
+              ) : null}
+
+              {step === 3 ? (
+                <div className="border-t border-border">
+                  {[
+                    { label: "Classical", value: CLASSICAL[classical].label, jump: 0 },
+                    { label: "Signature", value: pqc, jump: 1 },
+                    {
+                      label: "Seal",
+                      value: ENCRYPTION_OPTIONS.find((option) => option.id === encryption)?.title ?? encryption,
+                      jump: 2,
+                    },
+                  ].map((row) => (
+                    <button
+                      key={row.label}
+                      type="button"
+                      onClick={() => go(row.jump)}
+                      className="flex w-full items-center justify-between border-b border-border py-3 text-left"
+                    >
+                      <span>
+                        <span className="block text-[12px] text-muted-foreground">{row.label}</span>
+                        <span className="text-[15px] font-medium">{row.value}</span>
                       </span>
-                      <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">{option.detail}</span>
-                    </span>
-                  </label>
-                );
-              })}
+                      <span className="text-[13px] font-medium text-primary">Change</span>
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setEstimateOpen(true)} className="pt-1 text-[14px] font-medium text-primary">
+                    See the quantum estimate
+                  </button>
+                </div>
+              ) : null}
+
+              {error ? (
+                <p role="alert" className="mt-3 text-[14px] leading-6 text-destructive">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="mt-8 flex items-center justify-between">
+                {step > 0 ? (
+                  <button type="button" onClick={() => go(step - 1)} className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
+                    Back
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {step < STEPS.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => go(step + 1)}
+                    className="inline-flex h-12 items-center gap-4 border border-foreground/30 bg-foreground px-5 font-mono text-[11px] tracking-[0.18em] text-background uppercase"
+                  >
+                    Continue
+                    <span aria-hidden>→</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void generate()}
+                    className="inline-flex h-12 items-center gap-4 border border-foreground/30 bg-foreground px-5 font-mono text-[11px] tracking-[0.18em] text-background uppercase disabled:opacity-60"
+                  >
+                    {busy ? "Generating" : "Generate"}
+                    <span aria-hidden>→</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </fieldset>
-
-          <button
-            type="button"
-            onClick={() => setEstimateOpen(true)}
-            className="mt-4 text-[14px] font-medium text-primary"
-          >
-            See the quantum estimate
-          </button>
-
-          {error ? (
-            <p role="alert" className="mt-4 text-[14px] leading-6 text-destructive">
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="mt-6 h-12 w-full rounded-full bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            {busy ? "Generating both keys…" : "Generate hybrid key"}
-          </button>
-        </form>
+          </div>
+        </div>
       )}
       <EstimateDialog
         open={estimateOpen}

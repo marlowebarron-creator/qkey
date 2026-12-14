@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { LoadIntro } from "@/components/load-intro";
 import { QuantumField } from "@/components/quantum-field";
 import { SiteFooter } from "@/components/site-footer";
@@ -17,6 +17,12 @@ const mono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
+const display = Instrument_Serif({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-instrument",
+});
+
 export const metadata: Metadata = {
   title: { default: "Qkey", template: "%s · Qkey" },
   description:
@@ -31,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <a
           href="#content"
